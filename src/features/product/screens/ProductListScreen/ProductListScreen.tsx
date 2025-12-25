@@ -1,10 +1,16 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { FlatList, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { 
+  FlatList, 
+  TextInput, 
+  TouchableOpacity, 
+  View, 
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 
 import { styles } from './styles';
-import { products } from '../../utils/product';
+import { products, useFilteredAndSortedProducts } from '../../utils/product';
 import { ProductItem } from '../../components';
 import { Product, SortState } from '../../types/products';
 import { Text } from '../../../../components';
@@ -33,7 +39,7 @@ export const ProductListScreen = () => {
     });
   }, []);
 
-  const handleSort = () => {
+  const handleSort = useCallback(() => {
     setSortState(prev => {
       switch (prev) {
         case 'none':
@@ -44,31 +50,14 @@ export const ProductListScreen = () => {
           return 'none';
       }
     });
-  };
+  }, []);
 
-  const filteredAndSortedProducts = useMemo(() => {
-    let result = [...allProducts];
-    if (searchQuery.trim().length >= 3) {
-      result = result.filter((product) =>
-        product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
-      );
-    }
-    switch (sortState) {
-      case 'asc':
-        return result.sort((a, b) => a.price - b.price);
-      case 'desc':
-        return result.sort((a, b) => b.price - a.price);
-      default:
-        return result;
-    }
-  }, [searchQuery, sortState, allProducts]);
-
-
-  const deleteSelected = () => {
+  const filteredData = useFilteredAndSortedProducts(allProducts, searchQuery, sortState);
+  
+  const deleteSelected = useCallback(() => {
     setAllProducts(prev => prev.filter(product => !isSelected.includes(product.id)));
     setIsSelected([]);
-  };
+  },[isSelected]);
 
 
   const renderProductItem = useCallback(
@@ -113,7 +102,7 @@ export const ProductListScreen = () => {
         </View>
 
         <FlatList
-          data={filteredAndSortedProducts}
+          data={filteredData}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderProductItem}
           contentContainerStyle={styles.flatList}
@@ -130,7 +119,7 @@ export const ProductListScreen = () => {
           style={styles.button}
           onPress={deleteSelected}
         >
-          <Text style={{ color: 'white' }}>Delete Selected ({isSelected.length})</Text>
+          <Text style={{ color: 'white' }}>Delete ({isSelected.length})</Text>
         </TouchableOpacity>
       )}
     </SafeAreaView>

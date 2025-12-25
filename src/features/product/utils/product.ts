@@ -1,4 +1,29 @@
-import { Product } from "../types/products";
+import { useMemo } from "react";
+import { Product, SortState } from "../types/products";
+
+export const useFilteredAndSortedProducts = (
+  allProducts: Product[], 
+  searchQuery: string, 
+  sortState: SortState
+) => {
+  return useMemo(() => {
+    let result = [...allProducts];
+    if (searchQuery.trim().length >= 3) {
+      result = result.filter((product) =>
+        product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        product.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+      );
+    }
+    switch (sortState) {
+      case 'asc':
+        return result.sort((a, b) => a.price - b.price);
+      case 'desc':
+        return result.sort((a, b) => b.price - a.price);
+      default:
+        return result;
+    }
+  }, [searchQuery, sortState, allProducts]);
+};
 
 export const products: Product[] = [
   {
